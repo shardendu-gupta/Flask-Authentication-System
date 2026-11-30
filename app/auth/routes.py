@@ -2,13 +2,18 @@ from flask_mail import Message
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, current_app
 from app.extensions import db, mail
 from app.models import User
-from app.auth.forms import (RegisterForm, LoginForm, ForgetPasswordForm, VerifyPasswordForm,
-                            ResetPasswordForm, ChangePasswordForm, EditProfileForm, ChangePictureForm, RegisterVerifyForm)
+from app.auth.forms import (RegisterForm, LoginForm, ForgetPasswordForm, VerifyPasswordForm, ResetPasswordForm, ChangePasswordForm, EditProfileForm, ChangePictureForm, RegisterVerifyForm)
 from flask_login import login_user, login_required, current_user, logout_user
 import random, time, os
 from werkzeug.utils import secure_filename
 
+
+
+
 auth = Blueprint("auth", __name__)
+
+
+
 
 
 @auth.route("/")
@@ -19,23 +24,34 @@ def index():
 @auth.route("/register", methods=["GET", "POST"])
 def register():
     form = RegisterForm()
+
     if form.validate_on_submit():
-        otp = str(random.randint(100000, 999999))
-        session["otp"] = otp
-        session["otp_time"] = time.time()
-        session["username"] = form.username.data
-        session["email"] = form.email.data
-        session["password"] = form.password.data
-        msg = Message(
-            subject="Verify Email",
-            sender="ramgupta639225@gmail.com",
-            recipients=[form.email.data]
-        )
-        msg.body = f"Your OTP is {otp}"
-        mail.send(msg)
-        flash("OTP sent to your email", "success")
-        return redirect(url_for("auth.register_verify"))
+        existing_email = User.query.filter_by(email=form.email.data).first()
+        existing_username = User.query.filter_by(username=form.username.data).first()
+        if existing_email:
+            form.email.errors.append("Email already registered. Please login.")
+        elif existing_username:
+            form.username.errors.append("Username already taken.")
+
+        else:
+            otp = str(random.randint(100000, 999999))
+            session["otp"] = otp
+            session["otp_time"] = time.time()
+            session["username"] = form.username.data
+            session["email"] = form.email.data
+            session["password"] = form.password.data
+            msg = Message(
+                subject="Verify Email",
+                sender="ramgupta639225@gmail.com",
+                recipients=[form.email.data]
+            )
+            msg.body = f"Your OTP is {otp}"
+            mail.send(msg)
+            flash("OTP sent to your email", "success")
+            return redirect(url_for("auth.register_verify"))
     return render_template("auth/register.html", form=form)
+
+
 
 
 @auth.route("/register_verify", methods=["GET", "POST"])
@@ -54,11 +70,19 @@ def register_verify():
         if form.otp.data != session.get("otp"):
             flash("Incorrect OTP. Please try again.", "danger")
             return render_template("auth/register_verify.html", form=form)
+
+        existing_user = User.query.filter_by(email=session["email"]).first()
+
+        if existing_user:
+            flash("This email is already registered. Please login.", "warning")
+            return redirect(url_for("auth.login"))
+
         user = User(
             username=session["username"],
             email=session["email"]
         )
         user.set_password(session["password"])
+
         db.session.add(user)
         db.session.commit()
         session.pop("otp", None)
@@ -66,9 +90,9 @@ def register_verify():
         session.pop("username", None)
         session.pop("email", None)
         session.pop("password", None)
+
         flash("Account created successfully! Please login.", "success")
         return redirect(url_for("auth.login"))
-    return render_template("auth/register_verify.html", form=form)
 
 
 @auth.route("/resend_register_otp")
@@ -262,3 +286,4 @@ def delete_account():
     db.session.commit()
     flash("Your account has been deleted.", "danger")
     return redirect(url_for("auth.login"))
+

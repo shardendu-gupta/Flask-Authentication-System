@@ -1,5 +1,4 @@
 from datetime import datetime
-
 from app.extensions import db
 from flask_login import UserMixin
 from flask_bcrypt import Bcrypt

@@ -3,6 +3,8 @@ from wtforms import StringField, PasswordField, EmailField, FileField, SubmitFie
 from wtforms.validators import DataRequired, Email, Length, EqualTo
 from flask_wtf.file import FileAllowed, FileRequired
 
+
+
 class RegisterForm(FlaskForm):
     username = StringField("Username", validators=[DataRequired(), Length(min=3, max=80)])
     email = EmailField("Email", validators=[DataRequired(), Email()])
