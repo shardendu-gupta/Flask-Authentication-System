@@ -57,16 +57,20 @@ def register():
 @auth.route("/register_verify", methods=["GET", "POST"])
 def register_verify():
     form = RegisterVerifyForm()
+
     if form.validate_on_submit():
         otp_time = session.get("otp_time")
+
         if not otp_time:
             flash("Session expired. Please register again.", "warning")
             return redirect(url_for("auth.register"))
+
         if time.time() - otp_time > 100:
             flash("OTP expired. Please resend OTP.", "danger")
             session.pop("otp", None)
             session.pop("otp_time", None)
             return redirect(url_for("auth.register_verify"))
+
         if form.otp.data != session.get("otp"):
             flash("Incorrect OTP. Please try again.", "danger")
             return render_template("auth/register_verify.html", form=form)
@@ -85,6 +89,7 @@ def register_verify():
 
         db.session.add(user)
         db.session.commit()
+
         session.pop("otp", None)
         session.pop("otp_time", None)
         session.pop("username", None)
@@ -93,6 +98,10 @@ def register_verify():
 
         flash("Account created successfully! Please login.", "success")
         return redirect(url_for("auth.login"))
+
+    return render_template("auth/register_verify.html", form=form)
+
+
 
 
 @auth.route("/resend_register_otp")
